@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🥛 우리 반 우유 대장</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Jua&family=Nanum+Gothic+Coding&display=swap');
+
+  :root {
+    --sky: #a8d8f0;
+    --grass: #6ecb63;
+    --milk: #fffde7;
+    --cow-brown: #6d4c41;
+    --spot: #3e2723;
+    --btn-active: #fff9c4;
+    --btn-done: #cfd8dc;
+    --btn-done-text: #90a4ae;
+    --accent: #ff8f00;
+    --red: #ef5350;
+    --shadow: 0 4px 16px rgba(0,0,0,0.13);
+    --radius: 18px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Jua', sans-serif;
+    background: linear-gradient(180deg, #e0f7fa 0%, #b2ebf2 40%, #c8e6c9 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── 하늘 배경 구름 ── */
+  .clouds { position: fixed; top: 0; left: 0; width: 100%; pointer-events: none; z-index: 0; }
+  .cloud {
+    position: absolute;
+    background: white;
+    border-radius: 50px;
+    opacity: .55;
+    animation: drift linear infinite;
+  }
+  .cloud::before, .cloud::after {
+    content: '';
+    background: white;
+    border-radius: 50%;
+    position: absolute;
+  }
+  .cloud:nth-child(1) { width: 120px; height: 40px; top: 30px; animation-duration: 28s; animation-delay: 0s; }
+  .cloud:nth-child(1)::before { width: 60px; height: 55px; top: -25px; left: 20px; }
+  .cloud:nth-child(1)::after  { width: 40px; height: 40px; top: -15px; left: 60px; }
+  .cloud:nth-child(2) { width: 90px; height: 30px; top: 70px; animation-duration: 38s; animation-delay: -10s; }
+  .cloud:nth-child(2)::before { width: 45px; height: 42px; top: -20px; left: 15px; }
+  .cloud:nth-child(2)::after  { width: 30px; height: 30px; top: -10px; left: 48px; }
+  .cloud:nth-child(3) { width: 150px; height: 45px; top: 15px; animation-duration: 50s; animation-delay: -20s; }
+  .cloud:nth-child(3)::before { width: 70px; height: 65px; top: -30px; left: 30px; }
+  .cloud:nth-child(3)::after  { width: 50px; height: 50px; top: -20px; left: 80px; }
+  @keyframes drift { from { left: -200px; } to { left: 110%; } }
+
+  /* ── 헤더 ── */
+  header {
+    position: relative; z-index: 10;
+    text-align: center;
+    padding: 18px 12px 8px;
+  }
+  header h1 {
+    font-size: clamp(1.6rem, 5vw, 2.6rem);
+    color: #1a237e;
+    text-shadow: 0 2px 0 #90caf9, 0 4px 12px rgba(0,0,0,.15);
+    letter-spacing: 2px;
+  }
+  header .subtitle {
+    font-size: clamp(0.8rem, 2.5vw, 1rem);
+    color: #37474f;
+    margin-top: 4px;
+  }
+  #date-display {
+    font-size: 0.85rem;
+    color: #546e7a;
+    margin-top: 2px;
+    font-family: 'Nanum Gothic Coding', monospace;
+  }
+
+  /* ── 진행 바 ── */
+  .progress-wrap {
+    position: relative; z-index: 10;
+    margin: 8px auto 0;
+    max-width: 500px;
+    padding: 0 20px;
+  }
+  .progress-bar-bg {
+    background: rgba(255,255,255,.5);
+    border-radius: 20px;
+    height: 22px;
+    overflow: hidden;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,.12);
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #43e97b, #38f9d7);
+    border-radius: 20px;
+    transition: width .5s cubic-bezier(.4,0,.2,1);
+    display: flex; align-items: center; justify-content: flex-end; padding-right: 8px;
+  }
+  .progress-label {
+    font-size: 0.7rem;
+    color: #1b5e20;
+    font-weight: bold;
+  }
+  .progress-count {
+    text-align: center;
+    font-size: 0.85rem;
+    color: #37474f;
+    margin-top: 3px;
+  }
+
+  /* ── 학생 버튼 그리드 ── */
+  main {
+    position: relative; z-index: 10;
+    padding: 14px 16px 10px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 12px;
+  }
+  .student-btn {
+    background: var(--btn-active);
+    border: 3px solid #ffd54f;
+    border-radius: var(--radius);
+    padding: 16px 8px 12px;
+    cursor: pointer;
+    text-align: center;
+    box-shadow: var(--shadow);
+    transition: transform .15s, background .3s, border-color .3s, box-shadow .3s;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .student-btn:hover:not(.done) {
+    transform: translateY(-4px) scale(1.04);
+    box-shadow: 0 8px 24px rgba(0,0,0,.18);
+    border-color: var(--accent);
+  }
+  .student-btn:active { transform: scale(.95); }
+
+  .student-btn .num {
+    font-size: 0.75rem;
+    color: #bfa000;
+    margin-bottom: 2px;
+  }
+  .student-btn .name {
+    font-size: clamp(1rem, 3vw, 1.25rem);
+    color: #37474f;
+    font-weight: bold;
+    transition: color .3s;
+  }
+  .student-btn .milk-icon {
+    font-size: 1.4rem;
+    margin-top: 4px;
+    transition: opacity .3s;
+  }
+  .student-btn .check-badge {
+    display: none;
+    background: #43a047;
+    color: white;
+    font-size: 0.7rem;
+    border-radius: 10px;
+    padding: 2px 8px;
+    margin-top: 5px;
+  }
+
+  /* 완료 상태 */
+  .student-btn.done {
+    background: var(--btn-done);
+    border-color: #b0bec5;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,.07);
+  }
+  .student-btn.done:hover { transform: translateY(-2px); }
+  .student-btn.done .num { color: #90a4ae; }
+  .student-btn.done .name { color: var(--btn-done-text); text-decoration: line-through; }
+  .student-btn.done .milk-icon { opacity: 0.3; }
+  .student-btn.done .check-badge { display: inline-block; }
+
+  /* 버튼 누를 때 튐 효과 */
+  @keyframes pop {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.15) rotate(-3deg); }
+    70%  { transform: scale(.95) rotate(2deg); }
+    100% { transform: scale(1); }
+  }
+  .student-btn.popping { animation: pop .35s ease; }
+
+  /* ── 미수령 목록 ── */
+  .pending-section {
+    position: relative; z-index: 10;
+    max-width: 900px;
+    margin: 10px auto 0;
+    padding: 0 16px 16px;
+  }
+  .pending-box {
+    background: rgba(255,255,255,.75);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(6px);
+  }
+  .pending-box h2 {
+    font-size: 1rem;
+    color: #c62828;
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .pending-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 30px;
+  }
+  .pending-chip {
+    background: #ffcdd2;
+    color: #b71c1c;
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 0.85rem;
+    animation: chipIn .25s ease;
+  }
+  @keyframes chipIn { from { opacity:0; transform: scale(.7); } to { opacity:1; transform: scale(1); } }
+  .pending-empty {
+    color: #66bb6a;
+    font-size: 0.9rem;
+    display: flex; align-items: center; gap: 4px;
+  }
+
+  /* ── 리셋 버튼 ── */
+  .reset-btn {
+    display: block;
+    margin: 12px auto 0;
+    background: #ef9a9a;
+    color: #b71c1c;
+    border: none;
+    border-radius: 30px;
+    padding: 8px 24px;
+    font-family: 'Jua', sans-serif;
+    font-size: 0.9rem;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,.12);
+    transition: background .2s, transform .15s;
+  }
+  .reset-btn:hover { background: #ef5350; color: white; transform: scale(1.05); }
+
+  /* ── 완료 축하 오버레이 ── */
+  #celebration {
+    display: none;
+    position: fixed; inset: 0;
+    z-index: 100;
+    background: rgba(255,253,230,.96);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn .5s ease;
+  }
+  #celebration.show { display: flex; }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+
+  .cow-anim {
+    font-size: clamp(5rem, 18vw, 10rem);
+    animation: cowBounce 1s infinite alternate;
+    filter: drop-shadow(0 8px 16px rgba(0,0,0,.18));
+  }
+  @keyframes cowBounce {
+    from { transform: translateY(0) rotate(-5deg); }
+    to   { transform: translateY(-20px) rotate(5deg); }
+  }
+  .celebrate-title {
+    font-size: clamp(1.8rem, 6vw, 3.5rem);
+    color: #1a237e;
+    text-shadow: 0 3px 0 #90caf9;
+    margin: 20px 0 10px;
+    text-align: center;
+    padding: 0 12px;
+  }
+  .celebrate-sub {
+    font-size: clamp(1rem, 3vw, 1.4rem);
+    color: #388e3c;
+    text-align: center;
+  }
+  .close-celebrate {
+    margin-top: 28px;
+    background: #1a237e;
+    color: white;
+    border: none;
+    border-radius: 30px;
+    padding: 12px 36px;
+    font-family: 'Jua', sans-serif;
+    font-size: 1.1rem;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(26,35,126,.3);
+    transition: transform .15s;
+  }
+  .close-celebrate:hover { transform: scale(1.07); }
+
+  /* 색종이 */
+  .confetti {
+    position: fixed;
+    width: 10px; height: 14px;
+    border-radius: 3px;
+    animation: fall linear forwards;
+    z-index: 99;
+    pointer-events: none;
+  }
+  @keyframes fall {
+    from { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    to   { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="clouds">
+  <div class="cloud"></div>
+  <div class="cloud"></div>
+  <div class="cloud"></div>
+</div>
+
+<header>
+  <h1>🐄 우리 반 우유 대장 🥛</h1>
+  <p class="subtitle">내 이름 버튼을 누르면 체크 완료!</p>
+  <div id="date-display"></div>
+</header>
+
+<div class="progress-wrap">
+  <div class="progress-bar-bg">
+    <div class="progress-bar-fill" id="progressFill" style="width:0%">
+      <span class="progress-label" id="progressLabel"></span>
+    </div>
+  </div>
+  <div class="progress-count" id="progressCount">0 / 18 명 완료</div>
+</div>
+
+<main>
+  <div class="grid" id="studentGrid"></div>
+</main>
+
+<div class="pending-section">
+  <div class="pending-box">
+    <h2>🚨 아직 우유를 안 가져간 친구들</h2>
+    <div class="pending-list" id="pendingList"></div>
+  </div>
+  <button class="reset-btn" onclick="resetAll()">🔄 오늘 체크 초기화</button>
+</div>
+
+<!-- 완료 축하 -->
+<div id="celebration">
+  <div class="cow-anim">🐄</div>
+  <div class="celebrate-title">오늘 우유 급식 성공! 🥛</div>
+  <div class="celebrate-sub">우리 반 모든 친구들이 우유를 가져갔어요!<br>정말 잘했어요 👏</div>
+  <button class="close-celebrate" onclick="closeCelebration()">닫기</button>
+</div>
+
+<script>
+// ── 학생 데이터 ──────────────────────────────
+const STUDENTS = [
+  { num: 1,  name: '김민준' },
+  { num: 2,  name: '이서연' },
+  { num: 3,  name: '박지호' },
+  { num: 4,  name: '최예린' },
+  { num: 5,  name: '정우진' },
+  { num: 6,  name: '강하은' },
+  { num: 7,  name: '조민서' },
+  { num: 8,  name: '윤지우' },
+  { num: 9,  name: '장태양' },
+  { num: 10, name: '한소은' },
+  { num: 11, name: '임도현' },
+  { num: 12, name: '신지아' },
+  { num: 13, name: '오준혁' },
+  { num: 14, name: '배하린' },
+  { num: 15, name: '황성민' },
+  { num: 16, name: '구나은' },
+  { num: 17, name: '문지훈' },
+  { num: 18, name: '서예나' },
+];
+
+// ── 날짜 기반 저장 키 ──────────────────────────
+function todayKey() {
+  const d = new Date();
+  return `milk_${d.getFullYear()}_${d.getMonth()+1}_${d.getDate()}`;
+}
+
+function loadChecked() {
+  try {
+    const raw = localStorage.getItem(todayKey());
+    return raw ? JSON.parse(raw) : [];
+  } catch { return []; }
+}
+
+function saveChecked(arr) {
+  try { localStorage.setItem(todayKey(), JSON.stringify(arr)); } catch {}
+}
+
+let checked = new Set(loadChecked());
+
+// ── 날짜 표시 ─────────────────────────────────
+function showDate() {
+  const d = new Date();
+  const days = ['일','월','화','수','목','금','토'];
+  document.getElementById('date-display').textContent =
+    `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${days[d.getDay()]})`;
+}
+
+// ── 딩동 소리 (Web Audio API) ──────────────
+function mooSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playTone(freq, startTime, duration) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + startTime);
+      gain.gain.setValueAtTime(0.5, ctx.currentTime + startTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startTime + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + startTime);
+      osc.stop(ctx.currentTime + startTime + duration);
+    }
+
+    // 딩 (높은 음) → 동 (낮은 음)
+    playTone(880, 0,    0.5);
+    playTone(660, 0.25, 0.6);
+  } catch {}
+}
+
+// ── 버튼 렌더링 ────────────────────────────────
+function renderGrid() {
+  const grid = document.getElementById('studentGrid');
+  grid.innerHTML = '';
+  STUDENTS.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'student-btn' + (checked.has(s.num) ? ' done' : '');
+    btn.id = `btn-${s.num}`;
+    btn.innerHTML = `
+      <div class="num">${s.num}번</div>
+      <div class="name">${s.name}</div>
+      <div class="milk-icon">🥛</div>
+      <div class="check-badge">✅ 완료</div>
+    `;
+    btn.addEventListener('click', () => toggle(s.num, btn));
+    grid.appendChild(btn);
+  });
+}
+
+// ── 토글 ──────────────────────────────────────
+function toggle(num, btn) {
+  btn.classList.remove('popping');
+  void btn.offsetWidth; // reflow for re-trigger
+  btn.classList.add('popping');
+
+  if (checked.has(num)) {
+    checked.delete(num);
+    btn.classList.remove('done');
+  } else {
+    checked.add(num);
+    btn.classList.add('done');
+    mooSound();
+  }
+
+  saveChecked([...checked]);
+  updateUI();
+}
+
+// ── UI 갱신 ───────────────────────────────────
+function updateUI() {
+  const total = STUDENTS.length;
+  const done  = checked.size;
+  const pct   = Math.round(done / total * 100);
+
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = pct > 15 ? pct + '%' : '';
+  document.getElementById('progressCount').textContent = `${done} / ${total} 명 완료`;
+
+  // 미수령 목록
+  const pending = STUDENTS.filter(s => !checked.has(s.num));
+  const list = document.getElementById('pendingList');
+  if (pending.length === 0) {
+    list.innerHTML = '<span class="pending-empty">🎉 모든 친구가 우유를 가져갔어요!</span>';
+  } else {
+    list.innerHTML = pending.map(s =>
+      `<span class="pending-chip">${s.num}번 ${s.name}</span>`
+    ).join('');
+  }
+
+  if (done === total) {
+    setTimeout(showCelebration, 600);
+  }
+}
+
+// ── 축하 화면 ─────────────────────────────────
+function showCelebration() {
+  document.getElementById('celebration').classList.add('show');
+  launchConfetti();
+}
+function closeCelebration() {
+  document.getElementById('celebration').classList.remove('show');
+}
+
+function launchConfetti() {
+  const colors = ['#ff8f00','#43e97b','#2196f3','#e91e63','#9c27b0','#ffeb3b'];
+  for (let i = 0; i < 70; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti';
+    el.style.cssText = `
+      left: ${Math.random()*100}vw;
+      top: -20px;
+      background: ${colors[Math.floor(Math.random()*colors.length)]};
+      animation-duration: ${1.5 + Math.random()*2}s;
+      animation-delay: ${Math.random()*1.5}s;
+      transform: rotate(${Math.random()*360}deg);
+      width: ${6+Math.random()*10}px;
+      height: ${8+Math.random()*12}px;
+    `;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 4500);
+  }
+}
+
+// ── 초기화 ────────────────────────────────────
+function resetAll() {
+  checked.clear();
+  saveChecked([]);
+  renderGrid();
+  updateUI();
+}
+
+// ── 시작 ──────────────────────────────────────
+showDate();
+renderGrid();
+updateUI();
+
+// 매일 자정 자동 새로고침
+const now = new Date();
+const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()+1, 0, 0, 5);
+setTimeout(() => location.reload(), midnight - now);
+</script>
+</body>
+</html>
